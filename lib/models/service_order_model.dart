@@ -27,10 +27,14 @@ class ServiceOrderModel {
     this.budgetId,
   });
 
-  static const List<String> statuses = [
+  static const List<String> activeStatuses = [
     'Aberta',
     'Em andamento',
     'Aguardando peças',
+  ];
+
+  static const List<String> statuses = [
+    ...activeStatuses,
     'Concluída',
     'Cancelada',
   ];
