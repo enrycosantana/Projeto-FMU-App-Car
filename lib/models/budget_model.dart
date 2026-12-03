@@ -82,7 +82,8 @@ class BudgetModel {
     this.createdAt,
   }) : items = List.unmodifiable(items);
 
-  static const maxItems = 50;
+  static const maxItems = 8;
+  static const legacyMaxItems = 50;
   static const maxTotalCents = 9007199254740991; // Largest safe JS integer.
 
   final String id;
@@ -109,9 +110,9 @@ class BudgetModel {
   bool get canConvert =>
       status == BudgetStatus.approved && serviceOrderId == null;
 
-  void validate() {
-    if (items.isEmpty || items.length > maxItems) {
-      throw ArgumentError('Informe de 1 a $maxItems itens.');
+  void validate({int itemLimit = maxItems}) {
+    if (items.isEmpty || items.length > itemLimit) {
+      throw ArgumentError('Informe de 1 a $itemLimit itens.');
     }
     // Calculates the total and checks that each item and sum are valid.
     totalCents;

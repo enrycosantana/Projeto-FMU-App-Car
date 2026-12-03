@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local emulator and dependency artifacts
+node_modules/
+supabase/.temp/
+.env
+.env.*
+!.env.example

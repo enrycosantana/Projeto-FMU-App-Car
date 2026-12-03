@@ -189,9 +189,12 @@ class _HomeTabState extends State<HomeTab> {
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
-          Expanded(child: _sectionTitle(title)),
+          _sectionTitle(title),
           TextButton(onPressed: more, child: Text(actionLabel)),
         ],
       ),

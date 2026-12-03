@@ -3,11 +3,18 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/config/emulator_config.dart';
+
 class VehicleLookupService {
   static const String _functionUrl =
       'https://xaoikkxcvdpyvglwlajg.supabase.co/functions/v1/consultar-placa';
 
   Future<Map<String, dynamic>> searchByPlate(String plate) async {
+    if (useFirebaseEmulators) {
+      throw StateError(
+        'Consulta de placa desativada no emulador. Preencha os dados manualmente.',
+      );
+    }
     // 1. Verifica se existe um usuário autenticado.
     final user = FirebaseAuth.instance.currentUser;
 

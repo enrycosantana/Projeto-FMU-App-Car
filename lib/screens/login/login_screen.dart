@@ -48,13 +48,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       await _authService.signIn(email: email, password: password);
-
-      if (!mounted) return;
-
-      _showMessage('Login realizado com sucesso!');
-
-      // O redirecionamento para o Dashboard será implementado
-      // depois que validarmos o funcionamento da autenticação.
     } on FirebaseAuthException catch (error) {
       if (!mounted) return;
 
@@ -66,19 +59,10 @@ class _LoginScreenState extends State<LoginScreen> {
           break;
 
         case 'user-not-found':
-          message = 'Nenhum usuário encontrado com esse e-mail.';
-          break;
-
         case 'wrong-password':
-          message = 'A senha informada está incorreta.';
-          break;
-
         case 'invalid-credential':
-          message = 'E-mail ou senha incorretos.';
-          break;
-
         case 'user-disabled':
-          message = 'Esta conta foi desativada.';
+          message = 'E-mail ou senha incorretos.';
           break;
 
         case 'too-many-requests':
@@ -112,17 +96,22 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    const sent =
+        'Se houver uma conta para este e-mail, você receberá as instruções.';
     try {
       await _authService.resetPassword(email);
 
       if (!mounted) return;
 
-      _showMessage('E-mail de recuperação enviado!');
+      _showMessage(sent);
     } on FirebaseAuthException catch (error) {
       if (!mounted) return;
 
       if (error.code == 'invalid-email') {
         _showMessage('O formato do e-mail é inválido.');
+      } else if (error.code == 'user-not-found' ||
+          error.code == 'user-disabled') {
+        _showMessage(sent);
       } else {
         _showMessage('Não foi possível enviar o e-mail de recuperação.');
       }

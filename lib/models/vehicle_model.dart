@@ -10,7 +10,7 @@ class VehicleModel {
   final String color;
   final String fuelType;
   final String? chassis;
-  final DateTime createdAt;
+  final DateTime? createdAt;
   final DateTime? updatedAt;
 
   const VehicleModel({
@@ -42,7 +42,9 @@ class VehicleModel {
       color: data['color'] ?? '',
       fuelType: data['fuelType'] ?? '',
       chassis: data['chassis'],
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      createdAt: data['createdAt'] is Timestamp
+          ? (data['createdAt'] as Timestamp).toDate()
+          : null,
       updatedAt: data['updatedAt'] is Timestamp
           ? (data['updatedAt'] as Timestamp).toDate()
           : null,
@@ -59,7 +61,7 @@ class VehicleModel {
       'color': color,
       'fuelType': fuelType,
       'chassis': chassis,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': createdAt == null ? null : Timestamp.fromDate(createdAt!),
       'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : null,
     };
   }

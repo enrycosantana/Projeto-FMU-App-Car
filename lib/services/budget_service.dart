@@ -87,41 +87,55 @@ class BudgetService {
     });
   }
 
-  Future<String> convertToServiceOrder(String id, {required String mechanic}) {
+  Future<String> convertToServiceOrder(
+    String id, {
+    required String mechanic,
+  }) async {
     final ref = _budgets.doc(id);
-    return _firestore.runTransaction((transaction) async {
-      final budget = _requireBudget(await transaction.get(ref));
-      if (budget.serviceOrderId case final existing?) return existing;
-      if (!budget.canConvert) {
-        throw StateError('Aprove o orçamento antes de converter.');
-      }
-      budget.validate();
+    try {
+      return await _firestore.runTransaction((transaction) async {
+        final budget = _requireBudget(await transaction.get(ref));
+        if (budget.serviceOrderId case final existing?) return existing;
+        if (!budget.canConvert) {
+          throw StateError('Aprove o orçamento antes de converter.');
+        }
+        budget.validate(itemLimit: BudgetModel.legacyMaxItems);
 
-      final orderId = await ServiceOrderService(firestore: _firestore)
-          .createInTransaction(
-            transaction,
-            ServiceOrderModel(
-              id: '',
-              clientId: budget.clientId,
-              vehicleId: budget.vehicleId,
-              budgetId: budget.id,
-              description: budget.items
-                  .map(
-                    (item) =>
-                        '${item.quantity} × ${item.description.trim()} (${item.type.label})',
-                  )
-                  .join('\n'),
-              mechanic: mechanic,
-              createdAt: DateTime.now(),
-            ),
-          );
-      transaction.update(ref, {
-        'serviceOrderId': orderId,
-        'convertedAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
+        final orderId = await ServiceOrderService(firestore: _firestore)
+            .createInTransaction(
+              transaction,
+              ServiceOrderModel(
+                id: '',
+                clientId: budget.clientId,
+                vehicleId: budget.vehicleId,
+                budgetId: budget.id,
+                description: budget.items
+                    .map(
+                      (item) =>
+                          '${item.quantity} × ${item.description.trim()} (${item.type.label})',
+                    )
+                    .join('\n'),
+                mechanic: mechanic,
+                createdAt: DateTime.now(),
+              ),
+            );
+        transaction.update(ref, {
+          'serviceOrderId': orderId,
+          'convertedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        return orderId;
       });
-      return orderId;
-    });
+    } on FirebaseException catch (error) {
+      if (error.code != 'permission-denied' && error.code != 'aborted') rethrow;
+      // Rules may see the winning commit before this transaction is retried.
+      // Only resolve the error when the server confirms a completed conversion.
+      final current = await ref.get(const GetOptions(source: Source.server));
+      if (current.data()?['serviceOrderId'] case final String existing) {
+        return existing;
+      }
+      rethrow;
+    }
   }
 
   BudgetModel _requireBudget(DocumentSnapshot<Map<String, dynamic>> doc) {
