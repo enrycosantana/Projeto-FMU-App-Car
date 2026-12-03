@@ -11,6 +11,7 @@ class ServiceOrderModel {
   final String status;
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final String? budgetId;
 
   const ServiceOrderModel({
     required this.id,
@@ -23,6 +24,7 @@ class ServiceOrderModel {
     this.status = 'Aberta',
     required this.createdAt,
     this.updatedAt,
+    this.budgetId,
   });
 
   static const List<String> statuses = [
@@ -40,6 +42,7 @@ class ServiceOrderModel {
 
     return ServiceOrderModel(
       id: document.id,
+      budgetId: data['budgetId'] as String?,
       clientId: data['clientId'] ?? '',
       vehicleId: data['vehicleId'] ?? '',
       description: data['description'] ?? '',
@@ -59,6 +62,7 @@ class ServiceOrderModel {
   Map<String, dynamic> toMap() {
     return {
       'clientId': clientId,
+      if (budgetId != null) 'budgetId': budgetId,
       'vehicleId': vehicleId,
       'description': description,
       'diagnosis': diagnosis,

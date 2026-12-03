@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../budgets/budgets_screen.dart';
 import '../../core/constants/app_colors.dart';
 import '../../components/app_bottom_navigation.dart';
 import '../../components/app_header.dart';
@@ -163,6 +164,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           );
                         },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildQuickAction(
+                        icon: Icons.request_quote_outlined,
+                        label: 'Orçamentos',
+                        onTap: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const BudgetsScreen(),
+                          ),
+                        ),
                       ),
                     ),
                   ],

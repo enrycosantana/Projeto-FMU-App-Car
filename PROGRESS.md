@@ -71,3 +71,20 @@ A `develop` foi sincronizada no commit `302ad21` após o merge autorizado do PR 
 | `flutter build web` | Passou, gerou `build/web`. A checagem preliminar de Wasm também passou. |
 
 A Issue #3 aguarda aprovação.
+
+## 2026-12-03 — P2 · Orçamentos e conversão em OS (Issue #3)
+
+A `develop` foi sincronizada em `d3c80fe` após o merge autorizado do PR #9. Implementação na branch `feat/issue-3-orcamentos`.
+
+- O dashboard dá acesso à listagem de orçamentos com busca por item ou código, filtro por status e detalhes. O formulário permite criar e editar rascunhos com cliente, veículo do cliente e itens de serviço ou peça, com quantidade inteira positiva, preço unitário não negativo e totais em centavos inteiros.
+- Fluxo adotado: rascunho editável, envio para pendente e decisão final de aprovação ou recusa. Orçamentos aprovados podem ser convertidos. A conversão solicita o mecânico responsável e usa os itens como descrição da OS. Os dados de execução da OS ficam disponíveis para preenchimento posterior.
+- A conversão lê o orçamento, valida os vínculos, cria a OS e grava seu ID no orçamento na mesma transação. Novas solicitações para o mesmo orçamento retornam o ID registrado. A OS mantém o ID de origem e continua editável com o mesmo cliente e veículo. A exclusão e a alteração desses vínculos são bloqueadas na camada de serviço.
+- Versionado índice da coleção `budgets` por `status` e `createdAt DESC`. A revisão do bloqueio provisório de exclusão de clientes e veículos foi registrada em P5 no `TASKS.md`. Nenhum índice, regra ou serviço foi implantado.
+
+| Comando | Resultado final |
+| --- | --- |
+| `flutter analyze` | Passou sem apontamentos. Foram corrigidas duas condicionais e tratadas três ocorrências do uso de classes seladas no substituto de teste. |
+| `flutter test` | Passou, 10 testes. Cobre cálculos, validação de preço e vínculo, transições, idempotência, proteção da OS vinculada e busca na tela. Na primeira rodada, três testes falharam porque o substituto de Firestore não resolvia timestamps do servidor. Os testes passaram após a correção. |
+| `flutter build web` | Passou, gerou `build/web`. A checagem preliminar de Wasm também passou. |
+
+Os testes de transação usam um substituto local que serializa commits. Permissões, execução concorrente no Firestore, índices implantados e fluxos remotos ainda precisam ser validados em um ambiente Firebase autorizado. A Issue #4 aguarda aprovação.
