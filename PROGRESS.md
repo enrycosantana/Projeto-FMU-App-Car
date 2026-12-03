@@ -165,3 +165,9 @@ A `develop` foi sincronizada em `ff6589e` após o merge autorizado do PR #13. En
 | Documentação e seed | Links internos e sintaxe do script verificados. A instalação a partir do lockfile passou usando o cache local. |
 
 O roteiro mantém a verificação manual de operações que não foram repetidas ponta a ponta no Chrome, como todos os cadastros e edições, recusa do orçamento e a entrada pelo formulário com conta sem claim. A suíte do emulador cobre a negação de acesso. A validação de índices compostos, implantação das regras candidatas, migração de dados, quota e contrato do fornecedor permanece pendente. A conclusão da etapa acadêmica aguarda revisão final do PR para `develop`.
+
+## 2026-12-03 — Consulta de placas · preparação da retomada
+
+A versão candidata da Edge Function reserva a quota de forma atômica no PostgreSQL antes de consultar a Simples API. A reserva aplica limites totais e por minuto, tanto globais quanto por funcionário. Uma tentativa conta mesmo em caso de timeout. A função responde sem consultar o fornecedor quando a quota está ausente, esgotada ou indisponível. A ativação depende de configuração explícita e de saldo e limites confirmados.
+
+A análise de tipos e os quatro testes Deno passaram. A migração SQL foi executada em PostgreSQL em memória e passou nas verificações de permissão do RPC e limites por funcionário e global. A concorrência entre conexões independentes ainda não foi validada. A versão atual do Supabase foi preservada. Nenhum crédito da Simples API foi consumido. O saldo e a franquia reais seguem sem confirmação.

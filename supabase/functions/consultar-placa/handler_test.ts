@@ -4,7 +4,9 @@ const origin = "https://ironclad.example.invalid";
 const handler = createPlateHandler({
   firebaseConfigured: true,
   allowedOrigins: new Set([origin]),
-  isEmployee: (token) => Promise.resolve(token === "employee"),
+  isEmployee: (token) =>
+    Promise.resolve(token === "employee" ? "test-employee" : false),
+  reserve: () => Promise.resolve(true),
   lookup: (plate) => {
     if (plate !== "ABC1D23") throw new Error("Placa não normalizada.");
     return Promise.resolve(Response.json({
@@ -72,4 +74,37 @@ Deno.test("normaliza placa e retorna somente campos usados pelo app", async () =
   assertEqual(data.vehicle_info.year, 2026);
   assertEqual(data.vehicle_info.owner, undefined);
   assertEqual(data.irrelevant, undefined);
+});
+
+Deno.test("não chama o fornecedor com quota esgotada ou indisponível", async () => {
+  for (
+    const [reserve, expected] of [
+      [async () => false, 429],
+      [async () => {
+        throw new Error("quota indisponível");
+      }, 503],
+      [null, 503],
+    ] as const
+  ) {
+    let calls = 0;
+    const guarded = createPlateHandler({
+      firebaseConfigured: true,
+      allowedOrigins: new Set([origin]),
+      isEmployee: async () => "employee-test",
+      reserve,
+      lookup: async () => {
+        calls++;
+        return Response.json({});
+      },
+    });
+    const response = await guarded(
+      new Request(origin, {
+        method: "POST",
+        headers: { Authorization: "Bearer employee" },
+        body: JSON.stringify({ plate: "ABC1D23" }),
+      }),
+    );
+    assertEqual(response.status, expected);
+    assertEqual(calls, 0);
+  }
 });

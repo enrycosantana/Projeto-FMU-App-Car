@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6";
 import { createPlateHandler } from "./handler.ts";
+import { makeReservation } from "./quota.ts";
 
 const firebaseProject = Deno.env.get("FIREBASE_PROJECT_ID");
 const firebaseKeys = createRemoteJWKSet(
@@ -13,7 +14,7 @@ const allowedOrigins = new Set(
   ).filter(Boolean),
 );
 
-async function isEmployee(token: string): Promise<boolean | null> {
+async function isEmployee(token: string): Promise<string | false | null> {
   if (!firebaseProject) return null;
   try {
     const { payload } = await jwtVerify(token, firebaseKeys, {
@@ -28,7 +29,7 @@ async function isEmployee(token: string): Promise<boolean | null> {
       typeof payload.iat !== "number" || payload.iat > now ||
       typeof payload.auth_time !== "number" || payload.auth_time > now
     ) return null;
-    return payload.employee === true;
+    return payload.employee === true ? payload.sub : false;
   } catch {
     return null;
   }
@@ -39,7 +40,8 @@ Deno.serve(createPlateHandler({
   firebaseConfigured: Boolean(firebaseProject),
   allowedOrigins,
   isEmployee,
-  lookup: apiKey
+  reserve: makeReservation((name) => Deno.env.get(name)),
+  lookup: Deno.env.get("PLATE_LOOKUP_ENABLED") === "true" && apiKey
     ? (plate) =>
       fetch("https://api.simplesapi.com.br/v1/vehicle/plate", {
         method: "POST",

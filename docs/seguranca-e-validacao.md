@@ -47,3 +47,9 @@ Use o [seed da demonstração](../README.md#executar-a-demonstração-local), qu
 5. Se houver regressão, suspender a liberação e revisar o provisionamento e os documentos incompatíveis. Preparar uma regra de contingência previamente validada que preserve a restrição a funcionários. Restaurar uma release mais permissiva exigiria decisão explícita de segurança do proprietário. Manter índices existentes durante a janela de rollback e reverter apenas a alteração aprovada. A versão anterior do app e a da função devem permanecer disponíveis para reversão independente.
 
 O PR prepara configurações, testes e procedimento. Nenhuma regra, índice, alteração de conta ou versão da função foi aplicada à produção.
+
+## Quota para a retomada da consulta
+
+A migração `supabase/migrations/20261203210000_plate_lookup_quota.sql` cria um RPC acessível somente ao papel de serviço. O handler reserva uma tentativa antes da chamada externa. O limite total é cumulativo e não reinicia automaticamente. A janela de um minuto é móvel. Configure `PLATE_QUOTA_GLOBAL_TOTAL`, `PLATE_QUOTA_EMPLOYEE_TOTAL`, `PLATE_QUOTA_GLOBAL_MINUTE` e `PLATE_QUOTA_EMPLOYEE_MINUTE` de acordo com a disponibilidade e os limites confirmados. Um timeout mantém a reserva porque a consulta pode ter sido processada pelo fornecedor.
+
+A versão candidata só envia consultas quando `PLATE_LOOKUP_ENABLED=true` e a quota está disponível. Em caso de regressão, defina essa variável como `false` para suspender a chamada externa preservando a autorização e o preenchimento manual. A [consulta de saldo da Simples API](https://simplesapi.com.br/docs) é gratuita e pode ser usada com a chave existente. Confirme também a franquia e os limites no painel. A instalação da migração e a ativação ainda estão pendentes.
