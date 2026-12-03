@@ -21,11 +21,13 @@ export function createPlateHandler({
   firebaseConfigured,
   allowedOrigins,
   isEmployee,
+  reserve,
   lookup,
 }: {
   firebaseConfigured: boolean;
   allowedOrigins: ReadonlySet<string>;
-  isEmployee: (token: string) => Promise<boolean | null>;
+  isEmployee: (token: string) => Promise<string | false | null>;
+  reserve: ((uid: string) => Promise<boolean>) | null;
   lookup: ((plate: string) => Promise<Response>) | null;
 }) {
   return async (request: Request): Promise<Response> => {
@@ -77,13 +79,30 @@ export function createPlateHandler({
       return json({ message: "Informe uma placa válida." }, 422);
     }
 
-    if (!lookup) {
+    if (!lookup || !reserve) {
+      return json({ message: "Serviço de consulta indisponível." }, 503);
+    }
+
+    try {
+      if (!await reserve(employee)) {
+        return json({
+          message: "Limite de consultas atingido. Tente mais tarde.",
+        }, 429);
+      }
+    } catch {
+      console.error("vehicle_lookup_quota_unavailable");
       return json({ message: "Serviço de consulta indisponível." }, 503);
     }
 
     try {
       const upstream = await lookup(plate);
 
+      if (upstream.status === 402) {
+        return json(
+          { message: "Consulta indisponível por falta de créditos." },
+          402,
+        );
+      }
       if (upstream.status === 429) {
         return json({
           message: "Limite de consultas atingido. Tente mais tarde.",
