@@ -54,6 +54,8 @@ class ClientService {
 
   // Excluir cliente
   Future<void> deleteClient(String id) async {
-    await _clientsCollection.doc(id).delete();
+    throw StateError(
+      'Exclusão indisponível para preservar os vínculos com ordens de serviço.',
+    );
   }
 }

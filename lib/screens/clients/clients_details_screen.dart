@@ -5,6 +5,7 @@ import '../../models/client_model.dart';
 import '../../models/vehicle_model.dart';
 import '../../services/vehicle_service.dart';
 import '../vehicles/vehicle_form_screen.dart';
+import '../services/services_screen.dart';
 import '../vehicles/vehicle_details_screen.dart';
 
 class ClientDetailsScreen extends StatelessWidget {
@@ -72,11 +73,7 @@ class ClientDetailsScreen extends StatelessWidget {
 
               const SizedBox(height: 14),
 
-              _buildComingSoonCard(
-                Icons.history,
-                'Histórico de serviços',
-                'Os serviços realizados para este cliente aparecerão aqui.',
-              ),
+              ServiceOrderHistory.byClient(client.id),
             ],
           ),
         ),

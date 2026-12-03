@@ -9,21 +9,54 @@ class ServiceOrderService {
     return _firestore.collection('service_orders');
   }
 
-  // Cadastrar ordem de serviço
   Future<String> createServiceOrder(ServiceOrderModel order) async {
-    final document = await _ordersCollection.add({
+    final document = _ordersCollection.doc();
+    await _firestore.runTransaction((transaction) async {
+      await _validate(transaction, order);
+      transaction.set(document, {
+        ..._fields(order),
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': null,
+      });
+    });
+    return document.id;
+  }
+
+  Map<String, dynamic> _fields(ServiceOrderModel order) {
+    return {
       'clientId': order.clientId,
       'vehicleId': order.vehicleId,
-      'description': order.description,
-      'diagnosis': order.diagnosis,
-      'servicesPerformed': order.servicesPerformed,
-      'mechanic': order.mechanic,
+      'description': order.description.trim(),
+      'diagnosis': order.diagnosis.trim(),
+      'servicesPerformed': order.servicesPerformed.trim(),
+      'mechanic': order.mechanic.trim(),
       'status': order.status,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': null,
-    });
+    };
+  }
 
-    return document.id;
+  Future<void> _validate(
+    Transaction transaction,
+    ServiceOrderModel order,
+  ) async {
+    if (order.clientId.trim().isEmpty ||
+        order.clientId.contains('/') ||
+        order.vehicleId.trim().isEmpty ||
+        order.vehicleId.contains('/') ||
+        order.description.trim().isEmpty ||
+        order.mechanic.trim().isEmpty) {
+      throw ArgumentError('Preencha os campos obrigatórios da ordem.');
+    }
+    final client = await transaction.get(
+      _firestore.collection('clients').doc(order.clientId),
+    );
+    final vehicle = await transaction.get(
+      _firestore.collection('vehicles').doc(order.vehicleId),
+    );
+    validateServiceOrder(
+      order,
+      clientExists: client.exists,
+      vehicleClientId: vehicle.data()?['clientId'],
+    );
   }
 
   // Listar todas as ordens de serviço
@@ -51,6 +84,17 @@ class ServiceOrderService {
         });
   }
 
+  Stream<List<ServiceOrderModel>> getServiceOrdersByVehicle(String vehicleId) {
+    return _ordersCollection
+        .where('vehicleId', isEqualTo: vehicleId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map(
+          (snapshot) =>
+              snapshot.docs.map(ServiceOrderModel.fromDocument).toList(),
+        );
+  }
+
   // Buscar ordem de serviço pelo ID
   Future<ServiceOrderModel?> getServiceOrderById(String id) async {
     final document = await _ordersCollection.doc(id).get();
@@ -62,20 +106,30 @@ class ServiceOrderService {
 
   // Atualizar ordem de serviço
   Future<void> updateServiceOrder(String id, ServiceOrderModel order) async {
-    await _ordersCollection.doc(id).update({
-      'clientId': order.clientId,
-      'vehicleId': order.vehicleId,
-      'description': order.description,
-      'diagnosis': order.diagnosis,
-      'servicesPerformed': order.servicesPerformed,
-      'mechanic': order.mechanic,
-      'status': order.status,
-      'updatedAt': FieldValue.serverTimestamp(),
+    await _firestore.runTransaction((transaction) async {
+      await _validate(transaction, order);
+      transaction.update(_ordersCollection.doc(id), {
+        ..._fields(order),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 
   // Excluir ordem de serviço
   Future<void> deleteServiceOrder(String id) async {
     await _ordersCollection.doc(id).delete();
+  }
+}
+
+void validateServiceOrder(
+  ServiceOrderModel order, {
+  required bool clientExists,
+  required Object? vehicleClientId,
+}) {
+  if (!ServiceOrderModel.statuses.contains(order.status)) {
+    throw ArgumentError('Selecione um status válido.');
+  }
+  if (!clientExists || vehicleClientId != order.clientId) {
+    throw ArgumentError('Selecione um veículo vinculado ao cliente.');
   }
 }

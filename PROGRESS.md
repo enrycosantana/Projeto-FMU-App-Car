@@ -53,3 +53,21 @@ A auditoria foi estática, com análise, teste existente e compilação local. L
 ### Encaminhamento para revisão
 
 Priorizar P1 conforme o roadmap, aproveitando o formulário, os modelos e os serviços já existentes. Completar listagem, detalhes, edição, status e histórico por cliente e veículo. Incluir a substituição do teste de contador por cobertura do app com dependências isoladas na revisão da baseline. A próxima Issue depende de aprovação do responsável pelo planejamento.
+
+## 2026-12-03 — P1 · Ordens de serviço e histórico (Issue #2)
+
+A `develop` foi sincronizada no commit `302ad21` após o merge autorizado do PR #8. Implementação na branch `feat/issue-2-ordens-servico`.
+
+- A aba Serviços lista ordens em tempo real, busca por descrição, mecânico ou código e filtra pelos status existentes. A tela de detalhes mostra os vínculos e os timestamps e oferece edição e exclusão confirmada.
+- O formulário existente atende criação e edição. As ações de cadastro contextual ficam disponíveis fora das sugestões, inclusive com lista vazia ou erro. A criação seleciona automaticamente o registro retornado. O cadastro de veículo exige um cliente selecionado. Trocar o cliente limpa o veículo anterior.
+- Criação e edição validam em transação a existência do cliente, o vínculo do veículo e o status aceito. A criação usa timestamp do servidor e a edição preserva a data de criação e atualiza a data de alteração. Os detalhes de cliente e veículo listam as ordens vinculadas.
+- Para prevenir referências órfãs, a exclusão de clientes e veículos está bloqueada na camada de serviço e a ação de excluir veículo saiu da tela. A edição do veículo preserva o cliente já vinculado. Um bloqueio condicional por consulta seguido de exclusão permitiria concorrência com a criação de OS. A liberação depende de proteção atômica no backend.
+- `firestore.indexes.json` declara os índices para veículos por cliente e ordens por cliente ou veículo. A configuração foi versionada sem deploy. A disponibilidade dos índices, a autorização e as transações ainda precisam de validação em um ambiente Firebase autorizado.
+
+| Comando | Resultado final |
+| --- | --- |
+| `flutter analyze` | Passou, sem apontamentos. Três avisos sobre chaves em condicionais foram corrigidos e o comando foi repetido. |
+| `flutter test` | Passou, 5 testes isolados de Firebase sobre status, vínculos, listagem, busca, filtro, erro e disponibilidade do cadastro contextual. |
+| `flutter build web` | Passou, gerou `build/web`. A checagem preliminar de Wasm também passou. |
+
+A Issue #3 aguarda aprovação.

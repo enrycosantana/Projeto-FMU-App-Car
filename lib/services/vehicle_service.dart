@@ -60,10 +60,9 @@ class VehicleService {
     return VehicleModel.fromDocument(document);
   }
 
-  // Atualizar veículo
+  // Atualiza os dados do veículo e preserva o vínculo com o cliente.
   Future<void> updateVehicle(String id, VehicleModel vehicle) async {
     await _vehiclesCollection.doc(id).update({
-      'clientId': vehicle.clientId,
       'brand': vehicle.brand,
       'model': vehicle.model,
       'year': vehicle.year,
@@ -77,6 +76,8 @@ class VehicleService {
 
   // Excluir veículo
   Future<void> deleteVehicle(String id) async {
-    await _vehiclesCollection.doc(id).delete();
+    throw StateError(
+      'Exclusão indisponível para preservar os vínculos com ordens de serviço.',
+    );
   }
 }
