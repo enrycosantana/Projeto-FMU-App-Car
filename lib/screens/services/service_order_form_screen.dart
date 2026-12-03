@@ -616,24 +616,34 @@ class _ServiceOrderFormScreenState extends State<ServiceOrderFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildSectionTitle('Cliente'),
-                      _buildClientSearch(),
-                      _buildCreateOption(
-                        label: 'Cadastrar novo cliente',
-                        icon: Icons.person_add_alt_1,
-                        onTap: _createNewClient,
-                      ),
-                      const SizedBox(height: 28),
+                      if (widget.order?.budgetId != null) ...[
+                        _buildSectionTitle('Vínculo com orçamento'),
+                        Text(widget.client?.name ?? 'Cliente indisponível'),
+                        Text(
+                          widget.vehicle == null
+                              ? 'Veículo indisponível'
+                              : _vehicleLabel(widget.vehicle!),
+                        ),
+                        const SizedBox(height: 28),
+                      ] else ...[
+                        _buildSectionTitle('Cliente'),
+                        _buildClientSearch(),
+                        _buildCreateOption(
+                          label: 'Cadastrar novo cliente',
+                          icon: Icons.person_add_alt_1,
+                          onTap: _createNewClient,
+                        ),
+                        const SizedBox(height: 28),
 
-                      _buildSectionTitle('Veículo'),
-                      _buildVehicleSearch(),
-                      _buildCreateOption(
-                        label: 'Cadastrar novo veículo',
-                        icon: Icons.add_circle_outline,
-                        onTap: _createNewVehicle,
-                      ),
-                      const SizedBox(height: 28),
-
+                        _buildSectionTitle('Veículo'),
+                        _buildVehicleSearch(),
+                        _buildCreateOption(
+                          label: 'Cadastrar novo veículo',
+                          icon: Icons.add_circle_outline,
+                          onTap: _createNewVehicle,
+                        ),
+                        const SizedBox(height: 28),
+                      ],
                       _buildSectionTitle('Problema relatado'),
                       TextFormField(
                         controller: _descriptionController,

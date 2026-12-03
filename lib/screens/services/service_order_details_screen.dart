@@ -149,6 +149,11 @@ class _ServiceOrderDetailsScreenState extends State<ServiceOrderDetailsScreen> {
                 title: const Text('Criada em'),
                 subtitle: Text(dates.formatCompactDate(order.createdAt)),
               ),
+              if (order.budgetId case final budgetId?)
+                ListTile(
+                  title: const Text('Orçamento de origem'),
+                  subtitle: SelectableText(budgetId),
+                ),
               if (order.updatedAt case final updatedAt?)
                 ListTile(
                   title: const Text('Atualizada em'),
@@ -176,11 +181,12 @@ class _ServiceOrderDetailsScreenState extends State<ServiceOrderDetailsScreen> {
                     icon: const Icon(Icons.edit_outlined),
                     label: const Text('Editar'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _delete,
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Excluir'),
-                  ),
+                  if (order.budgetId == null)
+                    OutlinedButton.icon(
+                      onPressed: _delete,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Excluir'),
+                    ),
                 ],
               ),
             ],

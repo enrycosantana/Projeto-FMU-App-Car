@@ -1,23 +1,40 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/service_order_model.dart';
+import 'client_vehicle_link.dart';
 
 class ServiceOrderService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  ServiceOrderService({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _firestore;
 
   CollectionReference<Map<String, dynamic>> get _ordersCollection {
     return _firestore.collection('service_orders');
   }
 
   Future<String> createServiceOrder(ServiceOrderModel order) async {
+    if (order.budgetId != null) {
+      throw ArgumentError(
+        'Use a conversão do orçamento para criar esta ordem.',
+      );
+    }
+    return _firestore.runTransaction(
+      (transaction) => createInTransaction(transaction, order),
+    );
+  }
+
+  Future<String> createInTransaction(
+    Transaction transaction,
+    ServiceOrderModel order,
+  ) async {
+    await _validate(transaction, order);
     final document = _ordersCollection.doc();
-    await _firestore.runTransaction((transaction) async {
-      await _validate(transaction, order);
-      transaction.set(document, {
-        ..._fields(order),
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': null,
-      });
+    transaction.set(document, {
+      ..._fields(order),
+      if (order.budgetId != null) 'budgetId': order.budgetId,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': null,
     });
     return document.id;
   }
@@ -38,24 +55,15 @@ class ServiceOrderService {
     Transaction transaction,
     ServiceOrderModel order,
   ) async {
-    if (order.clientId.trim().isEmpty ||
-        order.clientId.contains('/') ||
-        order.vehicleId.trim().isEmpty ||
-        order.vehicleId.contains('/') ||
-        order.description.trim().isEmpty ||
-        order.mechanic.trim().isEmpty) {
+    if (order.description.trim().isEmpty || order.mechanic.trim().isEmpty) {
       throw ArgumentError('Preencha os campos obrigatórios da ordem.');
     }
-    final client = await transaction.get(
-      _firestore.collection('clients').doc(order.clientId),
-    );
-    final vehicle = await transaction.get(
-      _firestore.collection('vehicles').doc(order.vehicleId),
-    );
-    validateServiceOrder(
-      order,
-      clientExists: client.exists,
-      vehicleClientId: vehicle.data()?['clientId'],
+    validateServiceOrderStatus(order);
+    await validateClientVehicleLink(
+      _firestore,
+      transaction,
+      clientId: order.clientId,
+      vehicleId: order.vehicleId,
     );
   }
 
@@ -107,8 +115,11 @@ class ServiceOrderService {
   // Atualizar ordem de serviço
   Future<void> updateServiceOrder(String id, ServiceOrderModel order) async {
     await _firestore.runTransaction((transaction) async {
+      final ref = _ordersCollection.doc(id);
+      final current = await transaction.get(ref);
+      _checkBudgetReference(current, replacement: order);
       await _validate(transaction, order);
-      transaction.update(_ordersCollection.doc(id), {
+      transaction.update(ref, {
         ..._fields(order),
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -117,7 +128,29 @@ class ServiceOrderService {
 
   // Excluir ordem de serviço
   Future<void> deleteServiceOrder(String id) async {
-    await _ordersCollection.doc(id).delete();
+    await _firestore.runTransaction((transaction) async {
+      final ref = _ordersCollection.doc(id);
+      final current = await transaction.get(ref);
+      if (!current.exists) return;
+      _checkBudgetReference(current);
+      transaction.delete(ref);
+    });
+  }
+
+  void _checkBudgetReference(
+    DocumentSnapshot<Map<String, dynamic>> current, {
+    ServiceOrderModel? replacement,
+  }) {
+    final data = current.data();
+    if (data == null) throw StateError('Ordem de serviço indisponível.');
+    if (data['budgetId'] != null &&
+        (replacement == null ||
+            replacement.clientId != data['clientId'] ||
+            replacement.vehicleId != data['vehicleId'])) {
+      throw StateError(
+        'Esta ordem está vinculada a um orçamento. Preserve o vínculo.',
+      );
+    }
   }
 }
 
@@ -126,10 +159,16 @@ void validateServiceOrder(
   required bool clientExists,
   required Object? vehicleClientId,
 }) {
+  validateServiceOrderStatus(order);
+  checkClientVehicleLink(
+    clientId: order.clientId,
+    clientExists: clientExists,
+    vehicleClientId: vehicleClientId,
+  );
+}
+
+void validateServiceOrderStatus(ServiceOrderModel order) {
   if (!ServiceOrderModel.statuses.contains(order.status)) {
     throw ArgumentError('Selecione um status válido.');
-  }
-  if (!clientExists || vehicleClientId != order.clientId) {
-    throw ArgumentError('Selecione um veículo vinculado ao cliente.');
   }
 }
