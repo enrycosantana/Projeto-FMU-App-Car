@@ -2,3 +2,54 @@
 2026-12-03: branch develop criada a partir de main. Leitura remota de main.dart, pubspec.yaml e README confirma Firebase inicializado, persistência web e dependências; README padrão. Auditoria integral e testes locais ainda pendentes. Nenhum resultado de teste foi confirmado nesta etapa.
 ## Registro por tarefa
 Data | tarefa | arquivos alterados | comandos e resultados | bloqueios | PR
+
+## 2026-12-03 — P0 · Auditoria e baseline (Issue #1)
+
+Base auditada: `develop`, commit `51e63345414b5f809169408666762f8e0d7c0d07`. O checkout estava limpo e alinhado com a referência local `origin/develop`. Foram lidos `AGENTS.md`, `PROJECT_CONTEXT.md`, `ROADMAP.md`, `TASKS.md` e o registro anterior. A única alteração rastreada desta tarefa é em `PROGRESS.md`.
+
+### Inventário e rotas
+
+O repositório tem 188 arquivos versionados na base auditada. Em `lib/` há 34 arquivos Dart, incluindo três modelos, cinco serviços, 13 arquivos de telas, oito componentes compartilhados, tema, cores, configuração Firebase, entrada do app e constantes de rotas. As demais áreas incluem projetos de plataforma, assets, configuração Firebase e Supabase, dependências, documentação e um teste em `test/`.
+
+| Módulo | Evidência no código | Lacunas e placeholders |
+| --- | --- | --- |
+| Inicialização e autenticação | `lib/main.dart` inicializa Firebase, configura persistência local no navegador e abre `SplashScreen`, que dá lugar a `AuthWrapper`. O wrapper usa o estado de sessão para escolher login ou dashboard. `AuthService` implementa login por e-mail/senha, saída e recuperação de senha. | Fluxo real de autenticação pendente de validação em ambiente de teste. |
+| Clientes | `ClientsScreen` lista em tempo real e filtra localmente. `ClientFormScreen` cadastra sem CPF e retorna o ID. `ClientDetailsScreen` mostra dados e lista veículos associados. Listagem e veículos vinculados tratam carregamento, erro e ausência de dados. | Atualização e exclusão existem em `ClientService`, sem fluxo de tela identificado. Histórico de OS por cliente pendente. |
+| Veículos | Cadastro e detalhes acessíveis a partir do cliente. `VehicleFormScreen` cria e edita, exige `clientId`, retorna o veículo salvo e dispara consulta automática de placa após digitação completa, com debounce de 800 ms. `VehicleDetailsScreen` permite editar e excluir com confirmação. | Histórico de OS por veículo pendente. Validar integridade referencial na exclusão e comportamento da consulta em ambiente de teste. |
+| Ordens de serviço | A ação **Novo serviço** abre `ServiceOrderFormScreen`. O formulário oferece sugestões de clientes e dos veículos vinculados ao cliente selecionado, limpa o veículo ao trocar de cliente e reaproveita os formulários contextuais. A criação persiste `clientId`, `vehicleId` e status inicial `Aberta`. | `ServicesScreen` é um placeholder. Já há operações de listagem, consulta por ID, atualização e exclusão no serviço, ainda sem telas correspondentes. A consulta de histórico por cliente existe no serviço e não tem chamada na UI. Histórico por veículo e troca de status na UI pendentes. Validar visibilidade de **Cadastrar novo** com campo fechado e em erro, e confirmar o vínculo na gravação. |
+| Orçamentos | Constantes em `AppRoutes` e card em `HomeTab`. | Sem tela, modelo ou serviço identificado. Itens, totais, aprovação e conversão em OS pendentes. |
+| Agendamentos | Aba abre `AppointmentsScreen`. | Tela placeholder, sem modelo, serviço ou CRUD identificado. |
+| Dashboard | `DashboardScreen` ativa abas e oferece atalhos para cliente e OS. Componentes e tema escuro/dourado estão em `lib/components/` e `lib/core/`. | Métricas e serviços recentes são estáticos. `HomeTab` contém outro conjunto de exemplos e não está conectado ao dashboard. |
+| Entrega | Alvo Web configurado e README presente. | README permanece no template Flutter. |
+
+A navegação usa `Navigator` e `MaterialPageRoute`. A barra inferior alterna Início, Clientes, Serviços e Agendamentos. Os detalhes e formulários de clientes e veículos e o formulário de OS são abertos por navegação direta. `lib/routes/app_routes.dart` define `/client-details`, `/client-form`, `/vehicle-details`, `/vehicle-form`, `/service-details`, `/service-form`, `/budget-details`, `/budget-form` e `/appointment-form`. Essas constantes não estão registradas no `MaterialApp` nem referenciadas pelos fluxos ativos.
+
+### Modelos, serviços, regras e índices
+
+| Modelo e serviço | Persistência e consultas |
+| --- | --- |
+| `ClientModel` e `ClientService` | Coleção `clients`, com nome, telefone, e-mail opcional e timestamps. Listagem por `name` e leitura por ID. |
+| `VehicleModel` e `VehicleService` | Coleção `vehicles`, com `clientId`, placa, marca, modelo, ano, cor, combustível, chassi opcional e timestamps. Listagem por `brand`, leitura por ID e consulta por cliente. |
+| `ServiceOrderModel` e `ServiceOrderService` | Coleção `service_orders`, com IDs do cliente e veículo, descrição, diagnóstico, serviços realizados, mecânico, status e timestamps. Listagem por `createdAt DESC`, leitura por ID e consulta por cliente. Estados declarados: Aberta, Em andamento, Aguardando peças, Concluída e Cancelada. |
+| `AuthService` e `VehicleLookupService` | Firebase Auth gerencia sessão. A consulta de placas envia token Firebase à Edge Function `supabase/functions/consultar-placa/index.ts` com timeout no cliente. A função valida assinatura, emissor, audiência e presença de identificador do usuário, valida a placa e usa o segredo do fornecedor via ambiente. |
+
+- `firebase.json` contém configuração FlutterFire. Não há regras nem índices Firestore versionados, nem configuração de emulador identificada. Regras, permissões e índices implantados seguem sem confirmação.
+- Consultas compostas a verificar no Firestore: `vehicles` com `clientId ==` e `brand ASC`, e `service_orders` com `clientId ==` e `createdAt DESC`. A necessidade e disponibilidade dos índices devem ser verificadas em ambiente autorizado.
+- Para a revisão de segurança, confirmar o escopo de acesso dos funcionários e a proteção dos vínculos no Firestore. A configuração local da Edge Function desativa a validação JWT no gateway Supabase e faz a validação Firebase no handler. Revisar autorização por papel e limitação de uso antes da entrega. Há metadados de vínculo do Supabase em `supabase/.temp/` versionados. Revisar sua necessidade em repositório público.
+- Clientes e veículos fazem cast obrigatório de `createdAt` para `Timestamp`. A OS usa a hora atual como fallback. Validar leitura de documentos legados e timestamps pendentes. As gravações de OS passam por operações individuais e as exclusões de veículos não conferem referências a ordens.
+
+### Baseline local
+
+Flutter 3.47.9 e Dart 3.13.7. A primeira tentativa dos três comandos encontrou restrição de escrita no cache do SDK. A execução autorizada com acesso ao cache produziu os resultados abaixo.
+
+| Comando | Resultado |
+| --- | --- |
+| `flutter analyze` | Passou. `No issues found!` |
+| `flutter test` | Falhou. 0 testes passaram e 1 falhou. `test/widget_test.dart:19` espera um widget com texto `0` no teste de contador do template. A tela inicial do IronClad não contém esse contador. |
+| `flutter build web` | Passou. Gerou `build/web`. A checagem preliminar de Wasm também passou. |
+
+A auditoria foi estática, com análise, teste existente e compilação local. Login, operações remotas, consulta real de placas e execução no navegador seguem sem validação de ponta a ponta. Nenhuma configuração de produção foi alterada.
+
+### Encaminhamento para revisão
+
+Priorizar P1 conforme o roadmap, aproveitando o formulário, os modelos e os serviços já existentes. Completar listagem, detalhes, edição, status e histórico por cliente e veículo. Incluir a substituição do teste de contador por cobertura do app com dependências isoladas na revisão da baseline. A próxima Issue depende de aprovação do responsável pelo planejamento.
