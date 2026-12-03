@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function employee() {
+      return request.auth != null && request.auth.token.get('employee', false) == true;
+    }
+
+    function text(value, max) {
+      return value is string && value.size() <= max && !value.matches('^\\s*$');
+    }
+
+    function optionalText(value, max) {
+      return value == null || (value is string && value.size() <= max);
+    }
+
+    function id(value) {
+      return value is string && value.size() <= 1500 && value.matches('^[^/]+$');
+    }
+
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function created() {
+      return request.resource.data.createdAt == request.time;
+    }
+
+    function updated() {
+      return request.resource.data.updatedAt == request.time;
+    }
+
+    function clientPath(client) {
+      return /databases/$(database)/documents/clients/$(client);
+    }
+
+    function vehiclePath(vehicle) {
+      return /databases/$(database)/documents/vehicles/$(vehicle);
+    }
+
+    function budgetPath(budget) {
+      return /databases/$(database)/documents/budgets/$(budget);
+    }
+
+    function orderPath(order) {
+      return /databases/$(database)/documents/service_orders/$(order);
+    }
+
+    function linked(d) {
+      return id(d.clientId) && id(d.vehicleId) &&
+        exists(clientPath(d.clientId)) &&
+        get(vehiclePath(d.vehicleId)).data.clientId == d.clientId;
+    }
+
+    function sameLink(a, b) {
+      return a.clientId == b.clientId && a.vehicleId == b.vehicleId;
+    }
+
+    function validClient(d) {
+      return d.keys().hasOnly(['name', 'phone', 'email', 'createdAt', 'updatedAt']) &&
+        text(d.name, 150) && d.name.size() >= 3 &&
+        d.phone is string && d.phone.matches('^[0-9 ()+.-]{10,24}$') &&
+        d.phone.replace('[^0-9]', '').matches('^[0-9]{10,11}$') &&
+        (d.email == null || (text(d.email, 254) &&
+          d.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')));
+    }
+
+    match /clients/{client} {
+      allow read: if employee();
+      allow create: if employee() && validClient(request.resource.data) &&
+        created() && request.resource.data.updatedAt == null;
+      allow update: if employee() && validClient(request.resource.data) && updated() &&
+        changedOnly(['name', 'phone', 'email', 'updatedAt']);
+    }
+
+    function validVehicle(d) {
+      return d.keys().hasOnly(['clientId', 'brand', 'model', 'year', 'plate', 'color',
+          'fuelType', 'chassis', 'createdAt', 'updatedAt']) &&
+        id(d.clientId) && exists(clientPath(d.clientId)) &&
+        text(d.brand, 100) && text(d.model, 100) &&
+        d.year is int && d.year >= 1900 && d.year <= request.time.year() + 1 &&
+        d.plate is string && d.plate.matches('^[A-Z]{3}[ -]?[0-9][A-Z0-9][0-9]{2}$') &&
+        text(d.color, 100) && text(d.fuelType, 100) && optionalText(d.chassis, 100);
+    }
+
+    match /vehicles/{vehicle} {
+      allow read: if employee();
+      allow create: if employee() && validVehicle(request.resource.data) &&
+        created() && request.resource.data.updatedAt == null;
+      allow update: if employee() && validVehicle(request.resource.data) && updated() &&
+        changedOnly(['brand', 'model', 'year', 'plate', 'color', 'fuelType', 'chassis', 'updatedAt']);
+    }
+
+    function validOrder(d) {
+      return d.keys().hasOnly(['clientId', 'vehicleId', 'description', 'diagnosis',
+          'servicesPerformed', 'mechanic', 'status', 'budgetId', 'createdAt', 'updatedAt']) &&
+        linked(d) && text(d.description, 18000) && text(d.mechanic, 150) &&
+        d.diagnosis is string && d.diagnosis.size() <= 5000 &&
+        d.servicesPerformed is string && d.servicesPerformed.size() <= 5000 &&
+        d.status in ['Aberta', 'Em andamento', 'Aguardando peças', 'Concluída', 'Cancelada'];
+    }
+
+    function validOrderOrigin(order, d) {
+      let before = get(budgetPath(d.budgetId)).data;
+      let after = getAfter(budgetPath(d.budgetId)).data;
+      return before.status == 'approved' && before.get('serviceOrderId', null) == null &&
+        after.serviceOrderId == order && after.convertedAt == request.time &&
+        sameLink(before, d);
+    }
+
+    match /service_orders/{order} {
+      allow read: if employee();
+      allow create: if employee() && validOrder(request.resource.data) && created() &&
+        request.resource.data.updatedAt == null && request.resource.data.status == 'Aberta' &&
+        (!('budgetId' in request.resource.data) ||
+          (id(request.resource.data.budgetId) && validOrderOrigin(order, request.resource.data)));
+      allow update: if employee() && validOrder(request.resource.data) && updated() &&
+        changedOnly(['clientId', 'vehicleId', 'description', 'diagnosis', 'servicesPerformed',
+                     'mechanic', 'status', 'updatedAt']) &&
+        (resource.data.get('budgetId', null) == null || sameLink(resource.data, request.resource.data));
+      allow delete: if employee() && resource.data.get('budgetId', null) == null;
+    }
+
+    function validAppointment(d) {
+      return d.keys().hasOnly(['clientId', 'vehicleId', 'description', 'startsAt', 'endsAt',
+          'status', 'createdAt', 'updatedAt', 'closedAt']) &&
+        linked(d) && text(d.description, 500) &&
+        d.startsAt is timestamp && d.endsAt is timestamp && d.endsAt > d.startsAt;
+    }
+
+    match /appointments/{appointment} {
+      allow read: if employee();
+      allow create: if employee() && validAppointment(request.resource.data) && created() && updated() &&
+        request.resource.data.status == 'scheduled' && !('closedAt' in request.resource.data);
+      allow update: if employee() && resource.data.status == 'scheduled' && updated() && (
+        (request.resource.data.status == 'scheduled' && validAppointment(request.resource.data) &&
+          changedOnly(['clientId', 'vehicleId', 'description', 'startsAt', 'endsAt', 'updatedAt'])) ||
+        (request.resource.data.status in ['completed', 'cancelled'] &&
+          request.resource.data.closedAt == request.time && changedOnly(['status', 'closedAt', 'updatedAt']))
+      );
+    }
+
+    function itemAmount(item) {
+      let quantity = item.get('quantity', 0);
+      let price = item.get('unitPriceCents', -1);
+      return item.keys().hasOnly(['type', 'description', 'quantity', 'unitPriceCents']) &&
+        item.type in ['service', 'part'] && text(item.description, 200) &&
+        quantity is int && quantity >= 1 && quantity <= 999999 &&
+        price is int && price >= 0 && price <= 999999999
+        ? quantity * price : -100000000000000000;
+    }
+
+    function itemAt(items, count, index) {
+      return index < count ? itemAmount(items[index]) : 0;
+    }
+
+    // Invalid entries contribute a negative value larger than any valid list sum.
+    function itemsTotal(items) {
+      let count = items.size();
+      return itemAt(items, count, 0) + itemAt(items, count, 1) +
+        itemAt(items, count, 2) + itemAt(items, count, 3) +
+        itemAt(items, count, 4) + itemAt(items, count, 5) +
+        itemAt(items, count, 6) + itemAt(items, count, 7);
+    }
+
+    function validBudget(d) {
+      return linked(d) && d.items is list && d.items.size() >= 1 && d.items.size() <= 8 &&
+        d.totalCents is int && d.totalCents >= 0 && d.totalCents <= 9007199254740991 &&
+        d.totalCents == itemsTotal(d.items);
+    }
+
+    function budgetStatusChange(d) {
+      return changedOnly(['status', 'updatedAt']) && (
+        (resource.data.status == 'draft' && d.status == 'pending' && validBudget(d)) ||
+        (resource.data.status == 'pending' &&
+          (d.status == 'rejected' || (d.status == 'approved' && validBudget(d))))
+      );
+    }
+
+    function validConversion(budget, d) {
+      let order = getAfter(orderPath(d.serviceOrderId)).data;
+      return !exists(orderPath(d.serviceOrderId)) && order.budgetId == budget &&
+        sameLink(d, order) && order.createdAt == request.time &&
+        d.convertedAt == request.time;
+    }
+
+    match /budgets/{budget} {
+      allow read: if employee();
+      allow create: if employee() && created() && updated() &&
+        request.resource.data.keys().hasOnly(
+          ['clientId', 'vehicleId', 'items', 'totalCents', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.status == 'draft' && validBudget(request.resource.data);
+      allow update: if employee() && updated() && resource.data.get('serviceOrderId', null) == null && (
+        (resource.data.status == 'draft' &&
+          changedOnly(['clientId', 'vehicleId', 'items', 'totalCents', 'updatedAt']) &&
+          validBudget(request.resource.data)) ||
+        budgetStatusChange(request.resource.data) ||
+        (resource.data.status == 'approved' &&
+          changedOnly(['serviceOrderId', 'convertedAt', 'updatedAt']) &&
+          id(request.resource.data.serviceOrderId) && validConversion(budget, request.resource.data))
+      );
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

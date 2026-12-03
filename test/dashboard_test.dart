@@ -158,4 +158,23 @@ void main() {
       expect(loads, 2);
     },
   );
+
+  testWidgets('painel continua navegável em tela estreita com texto ampliado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(_screen(_data));
+    await tester.pumpAndSettle();
+    final target = find.text('Ver agenda');
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    expect(target.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

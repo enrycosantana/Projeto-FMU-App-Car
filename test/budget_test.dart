@@ -48,6 +48,21 @@ void main() {
     );
   });
 
+  test('valida novo limite e mantém compatibilidade com aprovados legados', () {
+    final legacy = BudgetModel(
+      clientId: 'cliente',
+      vehicleId: 'carro',
+      status: BudgetStatus.approved,
+      items: List.filled(BudgetModel.legacyMaxItems, labor),
+    );
+    expect(legacy.validate, throwsArgumentError);
+    expect(
+      () => legacy.validate(itemLimit: BudgetModel.legacyMaxItems),
+      returnsNormally,
+    );
+    expect(legacy.totalCents, labor.totalCents * BudgetModel.legacyMaxItems);
+  });
+
   test(
     'segue o fluxo de aprovação e bloqueia mudanças fora da etapa',
     () async {

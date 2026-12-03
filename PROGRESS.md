@@ -124,3 +124,24 @@ A `develop` foi sincronizada em `88fa8e1` após o merge autorizado do PR #11. Im
 | `flutter build web` | Passou. Gerou `build/web` e concluiu a checagem preliminar de Wasm. |
 
 A Issue #6 aguarda aprovação.
+
+## 2026-12-03 — P5 · Segurança, integridade e qualidade (Issue #6)
+
+A `develop` foi sincronizada em `c50237c` após o merge autorizado do PR #12. Implementação em `feat/issue-6-seguranca-qualidade`.
+
+- A regra Firestore implantada foi inventariada em modo somente leitura, sem acesso a registros da aplicação. A regra existente exige autenticação e ainda não diferencia funcionários. A política candidata versionada em `firestore.rules` exige claim booleana de funcionário, nega coleções desconhecidas e valida campos, timestamps, vínculos e transições. A conversão orçamento–OS exige gravações cruzadas na mesma operação atômica e protege a referência. A exclusão de clientes e veículos continua bloqueada.
+- O emulador reproduziu o limite de expressões para validar todos os itens e o total do orçamento. O formulário e as regras candidatas usam o limite testado de oito itens para novas gravações de itens. A leitura e a conversão de aprovados legados foram preservadas. A revisão de rascunhos e pendentes maiores é parte da migração antes de qualquer implantação. Também foi tratada a corrida de conversão em que a segunda solicitação recebe uma rejeição: o app só reutiliza a OS se o servidor confirmar o vínculo gravado.
+- Na Edge Function candidata, validação de token e claim, origens explícitas, timeout e resposta por lista permitida de campos reduzem o acesso e a exposição de dados. Os testes do handler usam respostas sintéticas. A limitação distribuída por UID e o contrato real do fornecedor seguem pendentes. Não houve consulta à API paga. Os metadados locais do Supabase saíram do índice Git. A busca histórica por padrões comuns em 19 revisões e 238 blobs locais não indicou credenciais privilegiadas reconhecíveis. A inspeção foi limitada a esses padrões e às referências disponíveis.
+- Revisados os fluxos e estados de login, clientes, veículos, OS, orçamento, agenda e dashboard no código e nas suítes locais. Foi corrigido um overflow reproduzido no dashboard a 320 px com escala de texto de 150%. Mensagens de login e recuperação deixaram de distinguir contas inexistentes e os erros internos da leitura de veículos não são mais exibidos no cliente.
+- O [procedimento de segurança e validação](docs/seguranca-e-validacao.md) registra provisionamento, migração, execução local, preparação de implantação e rollback. Produção, credenciais, regras e índices implantados foram preservados.
+
+| Verificação | Resultado |
+| --- | --- |
+| `flutter analyze` | Passou sem apontamentos após correção de um aviso de estilo. |
+| `flutter test` | Passou, 23 testes. Inclui os novos testes de legado e de tela estreita. |
+| `flutter build web` | Passou, gerou `build/web`. A checagem preliminar de Wasm também passou. |
+| Firebase Auth e Firestore emulados | 7 testes passaram no projeto `demo-ironclad`, cobrindo autorização, campos e vínculos inválidos, agenda, duas conversões concorrentes sem duplicidade, consultas do dashboard e provisionamento/login de conta sintética. O Java 21 foi usado localmente. |
+| Edge Function | `deno check` passou. Os 3 testes de handler passaram com dependências sintéticas, sem chamadas ao provedor. |
+| Chrome headless e emuladores | A 390 × 844, com sessão sintética aberta pelo SDK, foram verificados dashboard, lista e detalhes de cliente, vínculo e detalhes de veículo, abas Serviços e Agenda. A 1440 × 900, foram verificados dashboard e acesso a Orçamentos. O formulário de login não foi automatizado com sucesso. O login e a claim foram validados separadamente pelo SDK no Auth Emulator. |
+
+A validação de índices compostos e a confirmação em um ambiente Firebase isolado com configuração equivalente à produção seguem pendentes. A Issue #7 aguarda aprovação.

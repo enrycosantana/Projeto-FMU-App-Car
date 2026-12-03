@@ -45,8 +45,11 @@ class ClientDetailsScreen extends StatelessWidget {
 
               const SizedBox(height: 28),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 8,
+                spacing: 12,
                 children: [
                   _buildSectionTitle('Veículos'),
 
@@ -181,13 +184,10 @@ class ClientDetailsScreen extends StatelessWidget {
         }
 
         if (snapshot.hasError) {
-          debugPrint('ERRO AO CARREGAR VEÍCULOS: ${snapshot.error}');
-          debugPrint('STACK TRACE: ${snapshot.stackTrace}');
-
           return _buildComingSoonCard(
             Icons.error_outline,
             'Erro ao carregar veículos',
-            snapshot.error.toString(),
+            'Tente abrir novamente os detalhes do cliente.',
           );
         }
 
@@ -378,7 +378,8 @@ class ClientDetailsScreen extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) {
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'Não informado';
     final day = date.day.toString().padLeft(2, '0');
     final month = date.month.toString().padLeft(2, '0');
 

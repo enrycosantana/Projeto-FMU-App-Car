@@ -7,7 +7,11 @@ class AuthService {
   // Retorna o usuário atualmente autenticado.
   User? get currentUser => _firebaseAuth.currentUser;
 
-  Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
+  Stream<bool?> get employeeSession =>
+      _firebaseAuth.idTokenChanges().asyncMap((user) async {
+        if (user == null) return null;
+        return (await user.getIdTokenResult()).claims?['employee'] == true;
+      });
 
   // Realiza o login com e-mail e senha.
   Future<UserCredential> signIn({

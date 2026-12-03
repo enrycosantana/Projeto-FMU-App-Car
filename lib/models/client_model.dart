@@ -5,7 +5,7 @@ class ClientModel {
   final String name;
   final String phone;
   final String? email;
-  final DateTime createdAt;
+  final DateTime? createdAt;
   final DateTime? updatedAt;
 
   const ClientModel({
@@ -27,7 +27,9 @@ class ClientModel {
       name: data['name'] ?? '',
       phone: data['phone'] ?? '',
       email: data['email'],
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      createdAt: data['createdAt'] is Timestamp
+          ? (data['createdAt'] as Timestamp).toDate()
+          : null,
       updatedAt: data['updatedAt'] is Timestamp
           ? (data['updatedAt'] as Timestamp).toDate()
           : null,
@@ -39,7 +41,7 @@ class ClientModel {
       'name': name,
       'phone': phone,
       'email': email,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': createdAt == null ? null : Timestamp.fromDate(createdAt!),
       'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : null,
     };
   }

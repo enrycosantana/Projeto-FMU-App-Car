@@ -1,38 +1,70 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import '../services/auth_service.dart';
-import 'login/login_screen.dart';
 import 'dashboard/dashboard_screen.dart';
+import 'login/login_screen.dart';
 
-class AuthWrapper extends StatelessWidget {
+class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final authService = AuthService();
+  State<AuthWrapper> createState() => _AuthWrapperState();
+}
 
-    return StreamBuilder<User?>(
-      stream: authService.authStateChanges,
-      builder: (context, snapshot) {
-        // Aguarda a verificação da sessão.
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            backgroundColor: Color(0xFF0B0C0E),
-            body: Center(
-              child: CircularProgressIndicator(color: Color(0xFFF5A000)),
-            ),
-          );
-        }
+class _AuthWrapperState extends State<AuthWrapper> {
+  late final _auth = AuthService();
+  late var _session = _auth.employeeSession;
 
-        // Verifica se existe um usuário autenticado.
-        if (snapshot.hasData) {
-          return const DashboardScreen();
-        }
-
-        // Sem usuário autenticado, apresenta o login.
-        return const LoginScreen();
-      },
-    );
+  Future<void> _signOut() async {
+    try {
+      await _auth.signOut();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível sair da conta.')),
+      );
+    }
   }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<bool?>(
+    stream: _session,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      if (snapshot.hasError || snapshot.data == false) {
+        return Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    snapshot.hasError
+                        ? 'Não foi possível verificar sua autorização.'
+                        : 'Acesso restrito a funcionários autorizados.',
+                  ),
+                  const SizedBox(height: 12),
+                  if (snapshot.hasError)
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _session = _auth.employeeSession),
+                      child: const Text('Tentar novamente'),
+                    ),
+                  TextButton(
+                    onPressed: _signOut,
+                    child: const Text('Sair da conta'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+      if (snapshot.data == true) return const DashboardScreen();
+      return const LoginScreen();
+    },
+  );
 }
