@@ -53,3 +53,4 @@ supabase/.temp/
 .env
 .env.*
 !.env.example
+.ironclad-demo/
