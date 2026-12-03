@@ -145,3 +145,23 @@ A `develop` foi sincronizada em `c50237c` após o merge autorizado do PR #12. Im
 | Chrome headless e emuladores | A 390 × 844, com sessão sintética aberta pelo SDK, foram verificados dashboard, lista e detalhes de cliente, vínculo e detalhes de veículo, abas Serviços e Agenda. A 1440 × 900, foram verificados dashboard e acesso a Orçamentos. O formulário de login não foi automatizado com sucesso. O login e a claim foram validados separadamente pelo SDK no Auth Emulator. |
 
 A validação de índices compostos e a confirmação em um ambiente Firebase isolado com configuração equivalente à produção seguem pendentes. A Issue #7 aguarda aprovação.
+
+## 2026-12-03 — P6 · Documentação e entrega (Issue #7)
+
+A `develop` foi sincronizada em `ff6589e` após o merge autorizado do PR #13. Entrega na branch `docs/issue-7-entrega`.
+
+- README em português com escopo, requisitos acadêmicos, execução local e verificações. Os guias de arquitetura e demonstração detalham módulos, integrações, dados, fluxos, roteiro e checklist. `TASKS.md` separa entregas locais, revisão final e prontidão para produção.
+- O script `npm --prefix test/firestore run seed` aceita somente o projeto fictício e endereços de loopback, usa as regras candidatas para gravar os registros e provisiona um funcionário no Auth Emulator. A conta é gerada em arquivo local ignorado pelo Git. A primeira execução criou nove registros. A repetição criou zero, e um projeto divergente foi rejeitado.
+- A demonstração mantém a consulta de placa desativada, respeita o limite de oito itens e preserva registros vinculados. Os guias foram separados do procedimento de migração, autorização, validação de índices, verificação de quota e contrato do fornecedor e rollback.
+
+| Verificação final | Resultado |
+| --- | --- |
+| `flutter analyze` | Passou sem apontamentos. |
+| `flutter test` | Passou, 23 testes. |
+| `flutter build web` | Passou. O build isolado com `IRONCLAD_EMULATORS=true` também compilou. |
+| Firebase Auth e Firestore emulados | Passou, 7 testes de autorização, vínculos, transições, concorrência e integração com Auth. |
+| Edge Function | `deno check` e 3 testes de handler passaram, com dependências sintéticas. |
+| Chrome e emuladores | Login feito pelo formulário com a conta sintética. Em 390 × 844, foram conferidos dashboard, cliente, veículo vinculado, histórico, detalhe de OS e cancelamento com confirmação. Em 1440 × 900, foi aberto um orçamento aprovado e concluída sua conversão em OS pela interface. |
+| Documentação e seed | Links internos e sintaxe do script verificados. A instalação a partir do lockfile passou usando o cache local. |
+
+O roteiro mantém a verificação manual de operações que não foram repetidas ponta a ponta no Chrome, como todos os cadastros e edições, recusa do orçamento e a entrada pelo formulário com conta sem claim. A suíte do emulador cobre a negação de acesso. A validação de índices compostos, implantação das regras candidatas, migração de dados, quota e contrato do fornecedor permanece pendente. A conclusão da etapa acadêmica aguarda revisão final do PR para `develop`.

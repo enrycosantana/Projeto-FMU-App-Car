@@ -36,7 +36,7 @@ firebase emulators:start --only auth,firestore --project demo-ironclad
 flutter run -d chrome --dart-define=IRONCLAD_EMULATORS=true
 ```
 
-Use um usuário sintético provisionado com a claim `employee` no Auth Emulator. A suíte Node contém um exemplo de provisionamento via interface administrativa local. A consulta de placas fica desativada no modo emulador. Inclua uma conta sem claim nos testes de acesso e confira login, clientes, veículos via cliente, OS, orçamentos, agenda e dashboard em larguras de celular e desktop.
+Use o [seed da demonstração](../README.md#executar-a-demonstração-local), que provisiona uma conta sintética com a claim `employee` no Auth Emulator. A suíte Node também verifica o provisionamento pela interface administrativa local. A consulta de placas fica desativada no modo emulador. Inclua uma conta sem claim nos testes de acesso e confira login, clientes, veículos via cliente, OS, orçamentos, agenda e dashboard em larguras de celular e desktop.
 
 ## Preparação para uma implantação autorizada
 
