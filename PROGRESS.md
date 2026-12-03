@@ -106,3 +106,21 @@ A `develop` foi sincronizada em `fbe6afb` após o merge autorizado do PR #10. Im
 | `flutter build web` | Passou. Gerou `build/web` e concluiu a checagem preliminar de Wasm. |
 
 A Issue #5 aguarda aprovação.
+
+## 2026-12-03 — P4 · Dashboard com dados do Firestore (Issue #5)
+
+A `develop` foi sincronizada em `88fa8e1` após o merge autorizado do PR #11. Implementação na branch `feat/issue-5-dashboard`.
+
+- O dashboard usa contagens agregadas do Firestore para clientes, veículos, OS ativas, orçamentos pendentes e agendamentos de hoje. OS ativas são as ordens abertas, em andamento ou aguardando peças. O indicador de agenda conta registros ainda com status Agendado cujo início está entre a meia-noite local de hoje (inclusive) e a meia-noite seguinte (exclusive).
+- As listas carregam até cinco OS mais recentes, por criação decrescente, e cinco agendamentos com status Agendado cujo início é igual ou posterior ao horário da consulta, por início crescente. Os registros abrem suas telas de detalhes. Os cartões e listas exibem estados independentes de carregamento e erro, e distinguem zero ou lista vazia.
+- A atualização acontece ao abrir o painel, ao voltar de uma tela aberta por ele, ao voltar ao app, à virada do dia enquanto a tela está ativa ou pelo controle de atualização. Cada atualização usa a mesma referência de horário, com consultas pontuais e sem listeners no dashboard. Alterações remotas aparecem na atualização seguinte. A interface mostra o horário da consulta.
+- O `HomeTab` passou a renderizar a aba inicial existente. Dados fictícios saíram do dashboard, e o cabeçalho, os cartões, a navegação inferior e o tema preto/dourado foram reaproveitados. Permaneceram os atalhos de cadastro e foram integrados o acesso a veículos via aba de clientes e o acesso à agenda.
+- O índice `appointments/status/startsAt` já versionado atende às consultas compostas do painel. As demais consultas usam índices de um campo. Nenhuma configuração foi implantada. Permissões, índices e contagens reais aguardam verificação em ambiente Firebase autorizado.
+
+| Comando | Resultado |
+| --- | --- |
+| `flutter analyze` | Passou sem apontamentos. |
+| `flutter test` | Passou, 21 testes, incluindo cinco novos sobre métricas, limites do dia, carregamento, erro, vazio, atualização e atalhos. O painel foi testado com respostas isoladas do Firebase. |
+| `flutter build web` | Passou. Gerou `build/web` e concluiu a checagem preliminar de Wasm. |
+
+A Issue #6 aguarda aprovação.

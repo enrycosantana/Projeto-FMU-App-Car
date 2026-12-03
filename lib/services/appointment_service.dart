@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/appointment_model.dart';
 import 'client_vehicle_link.dart';
+import 'firestore_count.dart';
 
 class AppointmentService {
   AppointmentService({FirebaseFirestore? firestore})
@@ -12,7 +13,7 @@ class AppointmentService {
   CollectionReference<Map<String, dynamic>> get _appointments =>
       _firestore.collection('appointments');
 
-  Stream<List<AppointmentModel>> watchAppointments({
+  Query<Map<String, dynamic>> _filteredAppointments({
     DateTime? day,
     AppointmentStatus? status,
   }) {
@@ -29,13 +30,34 @@ class AppointmentService {
           )
           .where('startsAt', isLessThan: Timestamp.fromDate(bounds.end));
     }
-    return query
-        .orderBy('startsAt')
-        .snapshots()
-        .map(
-          (snapshot) =>
-              snapshot.docs.map(AppointmentModel.fromDocument).toList(),
-        );
+    return query;
+  }
+
+  Stream<List<AppointmentModel>> watchAppointments({
+    DateTime? day,
+    AppointmentStatus? status,
+  }) => _filteredAppointments(day: day, status: status)
+      .orderBy('startsAt')
+      .snapshots()
+      .map(
+        (snapshot) => snapshot.docs.map(AppointmentModel.fromDocument).toList(),
+      );
+
+  Future<int> countScheduledForDay(DateTime day) => countDocuments(
+    _filteredAppointments(day: day, status: AppointmentStatus.scheduled),
+  );
+
+  Future<List<AppointmentModel>> getUpcomingAppointments({
+    required DateTime from,
+    required int limit,
+  }) async {
+    final snapshot =
+        await _filteredAppointments(status: AppointmentStatus.scheduled)
+            .where('startsAt', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+            .orderBy('startsAt')
+            .limit(limit)
+            .get(const GetOptions(source: Source.server));
+    return snapshot.docs.map(AppointmentModel.fromDocument).toList();
   }
 
   Stream<AppointmentModel?> watchAppointment(String id) => _appointments

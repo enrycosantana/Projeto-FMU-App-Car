@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/client_model.dart';
+import 'firestore_count.dart';
 
 class ClientService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -8,6 +9,8 @@ class ClientService {
   CollectionReference<Map<String, dynamic>> get _clientsCollection {
     return _firestore.collection('clients');
   }
+
+  Future<int> countClients() => countDocuments(_clientsCollection);
 
   // Cadastrar cliente
   Future<String> createClient(ClientModel client) async {

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/budget_model.dart';
 import '../models/service_order_model.dart';
 import 'client_vehicle_link.dart';
+import 'firestore_count.dart';
 import 'service_order_service.dart';
 
 class BudgetService {
@@ -13,6 +14,10 @@ class BudgetService {
 
   CollectionReference<Map<String, dynamic>> get _budgets =>
       _firestore.collection('budgets');
+
+  Future<int> countPendingBudgets() => countDocuments(
+    _budgets.where('status', isEqualTo: BudgetStatus.pending.name),
+  );
 
   Stream<List<BudgetModel>> getBudgets({BudgetStatus? status}) {
     final query = status == null

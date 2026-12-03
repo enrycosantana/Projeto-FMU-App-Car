@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/service_order_model.dart';
 import 'client_vehicle_link.dart';
+import 'firestore_count.dart';
 
 class ServiceOrderService {
   ServiceOrderService({FirebaseFirestore? firestore})
@@ -67,17 +68,28 @@ class ServiceOrderService {
     );
   }
 
-  // Listar todas as ordens de serviço
-  Stream<List<ServiceOrderModel>> getServiceOrders() {
-    return _ordersCollection
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((snapshot) {
-          return snapshot.docs.map((document) {
-            return ServiceOrderModel.fromDocument(document);
-          }).toList();
-        });
+  Future<int> countActiveOrders() => countDocuments(
+    _ordersCollection.where(
+      'status',
+      whereIn: ServiceOrderModel.activeStatuses,
+    ),
+  );
+
+  Query<Map<String, dynamic>> get _recentFirst =>
+      _ordersCollection.orderBy('createdAt', descending: true);
+
+  Future<List<ServiceOrderModel>> getRecentOrders({required int limit}) async {
+    final snapshot = await _recentFirst
+        .limit(limit)
+        .get(const GetOptions(source: Source.server));
+    return snapshot.docs.map(ServiceOrderModel.fromDocument).toList();
   }
+
+  Stream<List<ServiceOrderModel>> getServiceOrders() =>
+      _recentFirst.snapshots().map(
+        (snapshot) =>
+            snapshot.docs.map(ServiceOrderModel.fromDocument).toList(),
+      );
 
   // Listar ordens de serviço de um cliente
   Stream<List<ServiceOrderModel>> getServiceOrdersByClient(String clientId) {

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/vehicle_model.dart';
+import 'firestore_count.dart';
 
 class VehicleService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -8,6 +9,8 @@ class VehicleService {
   CollectionReference<Map<String, dynamic>> get _vehiclesCollection {
     return _firestore.collection('vehicles');
   }
+
+  Future<int> countVehicles() => countDocuments(_vehiclesCollection);
 
   // Cadastrar veículo
   Future<String> createVehicle(VehicleModel vehicle) async {
