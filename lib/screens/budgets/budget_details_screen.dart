@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../components/client_vehicle_summary.dart';
 import '../../models/budget_model.dart';
 import '../../services/budget_service.dart';
-import '../../services/client_service.dart';
-import '../../services/vehicle_service.dart';
 import '../services/service_order_details_screen.dart';
 import 'budget_form_screen.dart';
 
@@ -133,7 +132,7 @@ class _BudgetDetailsScreenState extends State<BudgetDetailsScreen> {
                       title: const Text('Status'),
                       subtitle: Text(budget.status.label),
                     ),
-                    _BudgetLinks(
+                    ClientVehicleSummary(
                       key: ValueKey((budget.clientId, budget.vehicleId)),
                       clientId: budget.clientId,
                       vehicleId: budget.vehicleId,
@@ -216,52 +215,6 @@ class _BudgetDetailsScreenState extends State<BudgetDetailsScreen> {
       ),
     );
   }
-}
-
-class _BudgetLinks extends StatefulWidget {
-  const _BudgetLinks({
-    super.key,
-    required this.clientId,
-    required this.vehicleId,
-  });
-
-  final String clientId;
-  final String vehicleId;
-
-  @override
-  State<_BudgetLinks> createState() => _BudgetLinksState();
-}
-
-class _BudgetLinksState extends State<_BudgetLinks> {
-  late final _client = ClientService()
-      .getClientById(widget.clientId)
-      .then((client) => client?.name);
-  late final _vehicle = VehicleService()
-      .getVehicleById(widget.vehicleId)
-      .then(
-        (vehicle) => vehicle == null
-            ? null
-            : '${vehicle.brand} ${vehicle.model} · ${vehicle.plate}',
-      );
-
-  Widget _label(String label, Future<String?> value) => FutureBuilder<String?>(
-    future: value,
-    builder: (context, snapshot) => ListTile(
-      title: Text(label),
-      subtitle: Text(
-        snapshot.connectionState != ConnectionState.done
-            ? 'Carregando…'
-            : snapshot.hasError
-            ? 'Erro ao carregar.'
-            : snapshot.data ?? 'Indisponível.',
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [_label('Cliente', _client), _label('Veículo', _vehicle)],
-  );
 }
 
 class _MechanicDialog extends StatefulWidget {

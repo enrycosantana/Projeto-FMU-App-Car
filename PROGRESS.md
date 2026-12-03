@@ -88,3 +88,21 @@ A `develop` foi sincronizada em `d3c80fe` após o merge autorizado do PR #9. Imp
 | `flutter build web` | Passou, gerou `build/web`. A checagem preliminar de Wasm também passou. |
 
 Os testes de transação usam um substituto local que serializa commits. Permissões, execução concorrente no Firestore, índices implantados e fluxos remotos ainda precisam ser validados em um ambiente Firebase autorizado. A Issue #4 aguarda aprovação.
+
+## 2026-12-03 — P3 · Agendamentos (Issue #4)
+
+A `develop` foi sincronizada em `fbe6afb` após o merge autorizado do PR #10. Implementação na branch `feat/issue-4-agendamentos`.
+
+- A aba Agendamentos exibe uma lista em tempo real ordenada por horário de início, com filtros pelo dia local de início e por status. A listagem trata carregamento, erro com nova tentativa e ausência de resultados.
+- O cadastro e a edição usam os seletores de cliente e veículo compartilhados com Orçamentos. O formulário exige descrição e intervalos com fim posterior ao início. Ao mover o início, preserva a duração. A gravação valida o vínculo em transação, preserva o timestamp de criação na edição e exibe os horários no fuso local do dispositivo.
+- Os detalhes mostram situação, cliente, veículo e intervalo. Concluir ou cancelar pede confirmação e preserva o registro no histórico com timestamp de encerramento. O serviço bloqueia edição e nova mudança de status após o encerramento.
+- A verificação de sobreposição consulta agendamentos ativos do mesmo veículo e exclui o registro em edição. O aviso permite revisar o horário ou salvar mesmo assim. Trata-se de uma consulta anterior à gravação. Alterações concorrentes ainda podem gerar sobreposição, e uma falha na consulta é informada sem impedir a gravação. Não há restrição por capacidade da oficina.
+- Os índices de `appointments` por `status/startsAt` e `vehicleId/status/startsAt` foram versionados sem deploy. Permissões, índices e consultas reais seguem pendentes de validação em um ambiente Firebase autorizado.
+
+| Comando | Resultado final |
+| --- | --- |
+| `flutter analyze` | Passou sem apontamentos após corrigir duas condicionais. |
+| `flutter test` | Passou, 16 testes. Os seis novos cobrem validação, sobreposição, limites do dia local, gravação e bloqueio após encerramento, vínculos e filtros na interface. Testes de transação usam um substituto local. |
+| `flutter build web` | Passou. Gerou `build/web` e concluiu a checagem preliminar de Wasm. |
+
+A Issue #5 aguarda aprovação.

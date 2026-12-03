@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../components/client_vehicle_picker.dart';
 import '../../models/budget_model.dart';
-import '../../models/client_model.dart';
-import '../../models/vehicle_model.dart';
 import '../../services/budget_service.dart';
-import '../../services/client_service.dart';
-import '../../services/vehicle_service.dart';
 
 class BudgetFormScreen extends StatefulWidget {
   const BudgetFormScreen({super.key, required this.service, this.budget});
@@ -18,15 +15,10 @@ class BudgetFormScreen extends StatefulWidget {
 }
 
 class _BudgetFormScreenState extends State<BudgetFormScreen> {
-  late final _clients = ClientService().getClients();
   late final _items = [...?widget.budget?.items];
   late String? _clientId = widget.budget?.clientId;
   late String? _vehicleId = widget.budget?.vehicleId;
-  late Stream<List<VehicleModel>>? _vehicles = _vehiclesFor(_clientId);
   bool _saving = false;
-
-  Stream<List<VehicleModel>>? _vehiclesFor(String? id) =>
-      id == null ? null : VehicleService().getVehiclesByClient(id);
 
   BudgetModel _draft() => BudgetModel(
     id: widget.budget?.id ?? '',
@@ -75,51 +67,6 @@ class _BudgetFormScreenState extends State<BudgetFormScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Widget _picker<T>({
-    required String label,
-    required Stream<List<T>> stream,
-    required String? selected,
-    required String Function(T) id,
-    required String Function(T) name,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return StreamBuilder<List<T>>(
-      stream: stream,
-      builder: (context, snapshot) {
-        final options = snapshot.data ?? <T>[];
-        final available = options.any((item) => id(item) == selected);
-        final String? helper = snapshot.hasError
-            ? 'Erro ao carregar. Tente reabrir o formulário.'
-            : snapshot.connectionState == ConnectionState.waiting
-            ? 'Carregando…'
-            : options.isEmpty
-            ? 'Nenhum registro disponível.'
-            : selected != null && !available
-            ? 'Vínculo indisponível. Selecione outro registro.'
-            : null;
-        return InputDecorator(
-          decoration: InputDecoration(labelText: label, helperText: helper),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              isDense: true,
-              isExpanded: true,
-              hint: const Text('Selecione'),
-              value: available ? selected : null,
-              onChanged: options.isEmpty ? null : onChanged,
-              items: [
-                for (final item in options)
-                  DropdownMenuItem(
-                    value: id(item),
-                    child: Text(name(item), overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Widget _total() {
     try {
       return Text(
@@ -149,37 +96,14 @@ class _BudgetFormScreenState extends State<BudgetFormScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  _picker<ClientModel>(
-                    label: 'Cliente',
-                    stream: _clients,
-                    selected: _clientId,
-                    id: (client) => client.id,
-                    name: (client) => client.name,
-                    onChanged: (id) {
-                      if (id == _clientId) return;
-                      setState(() {
-                        _clientId = id;
-                        _vehicleId = null;
-                        _vehicles = _vehiclesFor(id);
-                      });
-                    },
+                  ClientVehiclePicker(
+                    clientId: _clientId,
+                    vehicleId: _vehicleId,
+                    onChanged: (clientId, vehicleId) => setState(() {
+                      _clientId = clientId;
+                      _vehicleId = vehicleId;
+                    }),
                   ),
-                  const SizedBox(height: 16),
-                  if (_vehicles case final vehicles?)
-                    KeyedSubtree(
-                      key: ValueKey(_clientId),
-                      child: _picker<VehicleModel>(
-                        label: 'Veículo',
-                        stream: vehicles,
-                        selected: _vehicleId,
-                        id: (vehicle) => vehicle.id,
-                        name: (vehicle) =>
-                            '${vehicle.brand} ${vehicle.model} · ${vehicle.plate}',
-                        onChanged: (id) => setState(() => _vehicleId = id),
-                      ),
-                    )
-                  else
-                    const Text('Selecione um cliente para escolher o veículo.'),
                   const SizedBox(height: 24),
                   for (final (index, item) in _items.indexed)
                     Card(
